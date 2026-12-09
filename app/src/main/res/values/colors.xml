@@ -2,4 +2,17 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Tema Warna Pantry Expiry Tracker -->
+    <color name="cream_bg">#F4F4F4</color>
+    <color name="pastel_yellow">#FCE29C</color>
+    <color name="warm_brown">#6D4C2F</color>
+    <color name="divider_yellow">#F7D788</color>
+    <color name="text_dark">#1E1E1E</color>
+    <color name="text_muted">#8A8A8A</color>
+
+    <!-- Warna Status Tamat Tempoh -->
+    <color name="status_fresh">#00B862</color>
+    <color name="status_soon">#FF8A48</color>
+    <color name="status_expired">#FF3B30</color>
 </resources>

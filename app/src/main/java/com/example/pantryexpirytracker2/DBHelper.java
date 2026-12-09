@@ -6,6 +6,8 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+import java.util.List;
+
 public class DBHelper extends SQLiteOpenHelper {
 
     private static final String DATABASE_NAME = "PantryExpiryTracker.db";
@@ -217,5 +219,9 @@ public class DBHelper extends SQLiteOpenHelper {
     public int clearBoughtShoppingItems() {
         SQLiteDatabase db = this.getWritableDatabase();
         return db.delete("shopping_list", "is_bought = ?", new String[]{"1"});
+    }
+
+    public List<Item> getActiveItemsByStorage(String storage) {
+        return java.util.Collections.emptyList();
     }
 }

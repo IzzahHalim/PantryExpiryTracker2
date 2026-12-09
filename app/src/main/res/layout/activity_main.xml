@@ -1,12 +1,180 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context=".MainActivity">
+    android:background="@color/cream_bg"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical">
 
+    <!-- header - yellow -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="76dp"
+        android:background="@color/pastel_yellow"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingHorizontal="24dp">
 
+        <ImageView
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:contentDescription="Groceries Icon Left"
+            android:src="@drawable/pantry"
+            app:tint="@color/warm_brown" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:text="Groceries"
+            android:textColor="@color/warm_brown"
+            android:textSize="30sp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:contentDescription="Groceries Icon Right"
+            android:src="@drawable/pantry"
+            app:tint="@color/warm_brown" />
+    </LinearLayout>
+
+    <!-- 3 button for fridge, freezer, pantry -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="18dp"
+        android:paddingBottom="10dp">
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnTabFridge"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_tab_active"
+            android:text="Fridge"
+            android:textAllCaps="false"
+            android:textColor="@color/warm_brown"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnTabFreezer"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginHorizontal="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_tab_inactive"
+            android:text="Freezer"
+            android:textAllCaps="false"
+            android:textColor="@color/pastel_yellow"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnTabPantry"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="8dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_tab_inactive"
+            android:text="Pantry"
+            android:textAllCaps="false"
+            android:textColor="@color/pastel_yellow"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Item List Space + Empty Status Display -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvGroceries"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="16dp" />
+
+        <TextView
+            android:id="@+id/tvEmptyState"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:padding="24dp"
+            android:text="No items in this storage.\nTap + below to add groceries!"
+            android:textColor="@color/text_muted"
+            android:textSize="15sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- bar navigation - footer -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="64dp"
+        android:background="@color/warm_brown"
+        android:gravity="center"
+        android:orientation="horizontal">
+
+        <!-- tab 1: groceries (active - yellow) -->
+        <ImageButton
+            android:id="@+id/navGroceries"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:contentDescription="Groceries"
+            android:padding="16dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/pantry"
+            app:tint="@color/pastel_yellow" />
+
+        <!-- tab 2: expiring soon -->
+        <ImageButton
+            android:id="@+id/navExpiring"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:contentDescription="Groceries"
+            android:padding="16dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/expired"
+            app:tint="@color/pastel_yellow" />
+
+        <!-- Tab 3: Add / Edit List -->
+        <ImageButton
+            android:id="@+id/navAddEdit"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:contentDescription="Groceries"
+            android:padding="16dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/add"
+            app:tint="@color/pastel_yellow" />
+
+        <!-- Tab 4: Shopping List -->
+        <ImageButton
+            android:id="@+id/navShopping"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?attr/selectableItemBackground"
+            android:contentDescription="Groceries"
+            android:padding="16dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/shopping"
+            app:tint="@color/pastel_yellow" />
+    </LinearLayout>
+
+</LinearLayout>
