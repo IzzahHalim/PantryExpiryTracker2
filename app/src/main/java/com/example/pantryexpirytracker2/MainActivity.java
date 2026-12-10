@@ -1,6 +1,7 @@
 package com.example.pantryexpirytracker2;
 
 import android.app.AlertDialog;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
@@ -23,7 +24,7 @@ public class MainActivity extends AppCompatActivity {
 
     private DBHelper dbHelper;
     private ItemAdapter itemAdapter;
-    private String currentStorage = "FRIDGE"; // Tab lalai semasa aplikasi dibuka
+    private String currentStorage = "FRIDGE"; //default tab when app run
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -32,7 +33,7 @@ public class MainActivity extends AppCompatActivity {
 
         dbHelper = new DBHelper(this);
 
-        // Sambung komponen UI
+        //connect the UI component
         btnTabFridge = findViewById(R.id.btnTabFridge);
         btnTabFreezer = findViewById(R.id.btnTabFreezer);
         btnTabPantry = findViewById(R.id.btnTabPantry);
@@ -44,7 +45,7 @@ public class MainActivity extends AppCompatActivity {
         navAddEdit = findViewById(R.id.navAddEdit);
         navShopping = findViewById(R.id.navShopping);
 
-        // Sediakan RecyclerView & Adapter
+        //RecyclerView & Adapter
         rvGroceries.setLayoutManager(new LinearLayoutManager(this));
         itemAdapter = new ItemAdapter(this, new ArrayList<>(), new ItemAdapter.OnItemActionListener() {
             @Override
@@ -83,37 +84,69 @@ public class MainActivity extends AppCompatActivity {
         });
         rvGroceries.setAdapter(itemAdapter);
 
-        // Klik Tab Fridge / Freezer / Pantry
-        btnTabFridge.setOnClickListener(v -> selectStorageTab("FRIDGE"));
-        btnTabFreezer.setOnClickListener(v -> selectStorageTab("FREEZER"));
-        btnTabPantry.setOnClickListener(v -> selectStorageTab("PANTRY"));
+        // Click tab for Fridge, Freezer and Pantry
+        btnTabFridge.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                selectStorageTab("Fridge");
+            }
+        });
 
-        // Navigasi Bawah (Akan disambung ke Activity rakan sepasukan bila fail mereka siap)
-        navExpiring.setOnClickListener(v ->
-                Toast.makeText(this, "Expiring Soon screen (Akan disambung)", Toast.LENGTH_SHORT).show());
-        navAddEdit.setOnClickListener(v ->
-                Toast.makeText(this, "Add/Edit screen (Akan disambung)", Toast.LENGTH_SHORT).show());
-        navShopping.setOnClickListener(v ->
-                Toast.makeText(this, "Shopping List screen (Akan disambung)", Toast.LENGTH_SHORT).show());
+        btnTabFreezer.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                selectStorageTab("Freezer");
+            }
+        });
 
-        // Muat data awal untuk Fridge
-        selectStorageTab("FRIDGE");
+        btnTabPantry.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                selectStorageTab("Pantry");
+            }
+        });
+
+        // Footer navigation bar
+        navExpiring.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Toast.makeText(MainActivity.this, "Expiring Soon screen (Akan disambung)", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        navAddEdit.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent intent = new Intent(MainActivity.this, AddEditActivity.class);
+                startActivity(intent);
+            }
+        });
+
+        navShopping.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Toast.makeText(MainActivity.this, "Shopping List screen (Akan disambung)", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        // Load initial data for Fridge
+        selectStorageTab("Fridge");
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        // Muat semula data setiap kali pengguna kembali ke skrin utama
+        //Refresh data every time the user returns to the home screen
         loadItemsByStorage(currentStorage);
     }
 
     private void selectStorageTab(String storage) {
         currentStorage = storage;
 
-        // Tetapkan semula semua butang tab kepada tidak aktif
-        setTabStyle(btnTabFridge, storage.equals("FRIDGE"));
-        setTabStyle(btnTabFreezer, storage.equals("FREEZER"));
-        setTabStyle(btnTabPantry, storage.equals("PANTRY"));
+        // Pastikan guna "Fridge", "Freezer", "Pantry" (bukan huruf besar semua)
+        setTabStyle(btnTabFridge, storage.equals("Fridge"));
+        setTabStyle(btnTabFreezer, storage.equals("Freezer"));
+        setTabStyle(btnTabPantry, storage.equals("Pantry"));
 
         loadItemsByStorage(storage);
     }
@@ -121,8 +154,10 @@ public class MainActivity extends AppCompatActivity {
     private void setTabStyle(AppCompatButton button, boolean isActive) {
         if (isActive) {
             button.setBackgroundResource(R.drawable.bg_tab_active);
+            //set text color
             button.setTextColor(ContextCompat.getColor(this, R.color.warm_brown));
         } else {
+            //set text color
             button.setBackgroundResource(R.drawable.bg_tab_inactive);
             button.setTextColor(ContextCompat.getColor(this, R.color.pastel_yellow));
         }

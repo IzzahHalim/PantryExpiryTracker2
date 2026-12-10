@@ -7,7 +7,7 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- header - yellow -->
+    <!-- header : Groceries -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="76dp"

@@ -57,20 +57,20 @@ public class ItemAdapter extends RecyclerView.Adapter<ItemAdapter.ItemViewHolder
         holder.tvItemName.setText(item.getName());
         holder.tvCategoryName.setText(item.getCategoryName() != null ? item.getCategoryName() : "Uncategorized");
 
-        // Papar kuantiti & unit (jika ada unit)
+        //Show quantity and units (if any)
         String unitText = (item.getUnit() != null && !item.getUnit().trim().isEmpty()) ? " " + item.getUnit() : "";
         holder.tvQuantity.setText("Quantity " + item.getQuantity() + unitText);
 
-        // Tukar format paparan tarikh dari YYYY-MM-DD kepada DD.MM.YYYY
+        //Change the date display format from YYYY-MM-DD to DD.MM.YYYY
         holder.tvExpiryDate.setText(formatDisplayDate(item.getExpiryDate()));
 
-        // Tetapkan warna status & teks "X days left"
+        //Set status color & "_ days left" text
         applyExpiryStatus(holder, item.getExpiryDate());
 
-        // Tetapkan ikon mengikut kategori (guna ikon pantry sebagai lalai buat sementara)
+        //Set icons by category (pantry icons as default for now)
         holder.ivItemIcon.setImageResource(getCategoryIcon(item.getCategoryName()));
 
-        // Menu 3 titik (Update / Mark as Used / Mark as Discarded / Delete)
+        //3 dots menu (Update / Mark as Used / Mark as Discarded / Delete)
         holder.btnMoreOptions.setOnClickListener(v -> {
             PopupMenu popup = new PopupMenu(context, holder.btnMoreOptions);
             popup.getMenu().add(0, 1, 0, "Update Item");
@@ -113,17 +113,19 @@ public class ItemAdapter extends RecyclerView.Adapter<ItemAdapter.ItemViewHolder
             long daysLeft = TimeUnit.DAYS.convert(diffMillis, TimeUnit.MILLISECONDS);
 
             if (daysLeft < 0) {
-                // Sudah luput -> Merah
+                //expired : red
                 holder.viewStatusIndicator.setBackgroundColor(ContextCompat.getColor(context, R.color.status_expired));
                 holder.tvDaysLeft.setVisibility(View.VISIBLE);
                 holder.tvDaysLeft.setText("Expired");
-            } else if (daysLeft <= 3) {
-                // Hampir luput (0 - 3 hari) -> Oren
+            }
+            else if (daysLeft <= 3) {
+                //expired within 3 days : orange
                 holder.viewStatusIndicator.setBackgroundColor(ContextCompat.getColor(context, R.color.status_soon));
                 holder.tvDaysLeft.setVisibility(View.VISIBLE);
                 holder.tvDaysLeft.setText(daysLeft == 0 ? "Expires today" : daysLeft + (daysLeft == 1 ? " day left" : " days left"));
-            } else {
-                // Masih segar -> Hijau
+            }
+            else {
+                //fres : green
                 holder.viewStatusIndicator.setBackgroundColor(ContextCompat.getColor(context, R.color.status_fresh));
                 holder.tvDaysLeft.setVisibility(View.GONE);
             }

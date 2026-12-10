@@ -6,6 +6,7 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class DBHelper extends SQLiteOpenHelper {
@@ -17,7 +18,7 @@ public class DBHelper extends SQLiteOpenHelper {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
     }
 
-    //activeate the foreign key constraints
+    // Activate foreign key constraints
     @Override
     public void onConfigure(SQLiteDatabase db) {
         super.onConfigure(db);
@@ -26,13 +27,13 @@ public class DBHelper extends SQLiteOpenHelper {
 
     @Override
     public void onCreate(SQLiteDatabase db) {
-        //table for categories
+        // Table for categories
         db.execSQL("CREATE TABLE categories (" +
                 "category_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 "name TEXT NOT NULL UNIQUE" +
                 ");");
 
-        //table for items
+        // Table for items
         db.execSQL("CREATE TABLE items (" +
                 "item_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 "category_id INTEGER NOT NULL, " +
@@ -46,7 +47,7 @@ public class DBHelper extends SQLiteOpenHelper {
                 "FOREIGN KEY (category_id) REFERENCES categories(category_id) ON DELETE RESTRICT" +
                 ");");
 
-        //table for shopping_list
+        // Table for shopping_list
         db.execSQL("CREATE TABLE shopping_list (" +
                 "list_id INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 "item_id INTEGER, " +
@@ -56,15 +57,15 @@ public class DBHelper extends SQLiteOpenHelper {
                 "FOREIGN KEY (item_id) REFERENCES items(item_id) ON DELETE SET NULL" +
                 ");");
 
-        //enter default category
+        // Enter default categories
         insertDefaultCategories(db);
     }
 
-    //default category
     private void insertDefaultCategories(SQLiteDatabase db) {
         String[] defaultCategories = {
-                "Dairy", "Meat", "Seafood", "Vegetable", "Fruit",
-                "Bakery", "Frozen", "Snack", "Drinks", "Others"
+                "Dairy & Eggs", "Meat, Poultry & Seafood", "Vegetables & Herbs",
+                "Fruits", "Grains, Noodles & Bread", "Condiments, Sauces & Pastes",
+                "Frozen", "Snacks", "Drinks", "Others"
         };
         for (String category : defaultCategories) {
             ContentValues values = new ContentValues();
@@ -81,9 +82,7 @@ public class DBHelper extends SQLiteOpenHelper {
         onCreate(db);
     }
 
-    //8 function system
-
-    //1. view pantry
+    // 1. View pantry (all IN_STOCK items)
     public Cursor getAllInStockItems() {
         SQLiteDatabase db = this.getReadableDatabase();
         String query = "SELECT i.*, c.name AS category_name " +
@@ -94,7 +93,38 @@ public class DBHelper extends SQLiteOpenHelper {
         return db.rawQuery(query, new String[]{"IN_STOCK"});
     }
 
-    //2. add item
+    // View IN_STOCK items filtered by storage ('Fridge', 'Freezer', 'Pantry')
+    public List<Item> getActiveItemsByStorage(String storage) {
+        List<Item> itemList = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT i.item_id, i.category_id, c.name AS category_name, " +
+                "i.name, i.quantity, i.unit, i.storage, i.expiry_date, i.status " +
+                "FROM items i " +
+                "INNER JOIN categories c ON i.category_id = c.category_id " +
+                "WHERE i.status = 'IN_STOCK' AND i.storage = ? " +
+                "ORDER BY i.expiry_date ASC";
+        Cursor cursor = db.rawQuery(query, new String[]{storage});
+        if (cursor.moveToFirst()) {
+            do {
+                Item item = new Item(
+                        cursor.getInt(0),    // item_id
+                        cursor.getInt(1),    // category_id
+                        cursor.getString(2), // category_name
+                        cursor.getString(3), // name
+                        cursor.getInt(4),    // quantity
+                        cursor.getString(5), // unit
+                        cursor.getString(6), // storage
+                        cursor.getString(7), // expiry_date
+                        cursor.getString(8)  // status
+                );
+                itemList.add(item);
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
+        return itemList;
+    }
+
+    // 2. Add item
     public long insertItem(int categoryId, String name, int quantity, String unit, String storage, String expiryDate) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -107,7 +137,7 @@ public class DBHelper extends SQLiteOpenHelper {
         return db.insert("items", null, values);
     }
 
-    //3. update item
+    // 3. Update item
     public int updateItem(int itemId, int categoryId, String name, int quantity, String unit, String storage, String expiryDate) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -120,13 +150,13 @@ public class DBHelper extends SQLiteOpenHelper {
         return db.update("items", values, "item_id = ?", new String[]{String.valueOf(itemId)});
     }
 
-    //4. delete item
+    // 4. Delete item
     public int deleteItem(int itemId) {
         SQLiteDatabase db = this.getWritableDatabase();
         return db.delete("items", "item_id = ?", new String[]{String.valueOf(itemId)});
     }
 
-    //5. mark as used (finished) /discarded (thrown away)
+    // 5. Mark as used / discarded
     public int updateItemStatus(int itemId, String newStatus) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -134,7 +164,7 @@ public class DBHelper extends SQLiteOpenHelper {
         return db.update("items", values, "item_id = ?", new String[]{String.valueOf(itemId)});
     }
 
-    //6. view expired soon
+    // 6. View expired soon
     public Cursor getExpiringSoonItems(int daysThreshold) {
         SQLiteDatabase db = this.getReadableDatabase();
         String query = "SELECT i.*, c.name AS category_name, " +
@@ -147,29 +177,39 @@ public class DBHelper extends SQLiteOpenHelper {
         return db.rawQuery(query, new String[]{"IN_STOCK", String.valueOf(daysThreshold)});
     }
 
-    //7. manage categories
+    // 7. Manage categories (Cursor untuk rakan sepasukan + List untuk AddEditActivity)
     public Cursor getAllCategories() {
         SQLiteDatabase db = this.getReadableDatabase();
         return db.rawQuery("SELECT * FROM categories ORDER BY category_id ASC", null);
     }
 
-    //insert new category
+    public List<String[]> getAllCategoriesList() {
+        List<String[]> list = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT category_id, name FROM categories ORDER BY name ASC", null);
+        if (cursor.moveToFirst()) {
+            do {
+                list.add(new String[]{String.valueOf(cursor.getInt(0)), cursor.getString(1)});
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
+        return list;
+    }
+
     public long insertCategory(String name) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
-        values.put("name", name);
+        values.put("name", name.trim());
         return db.insert("categories", null, values);
     }
 
-    //update catoegory name
     public int updateCategory(int categoryId, String newName) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
-        values.put("name", newName);
+        values.put("name", newName.trim());
         return db.update("categories", values, "category_id = ?", new String[]{String.valueOf(categoryId)});
     }
 
-    //delete category
     public boolean deleteCategory(int categoryId) {
         SQLiteDatabase db = this.getWritableDatabase();
         try {
@@ -180,13 +220,12 @@ public class DBHelper extends SQLiteOpenHelper {
         }
     }
 
-    //8. manage shopping list
+    // 8. Manage shopping list
     public Cursor getAllShoppingList() {
         SQLiteDatabase db = this.getReadableDatabase();
         return db.rawQuery("SELECT * FROM shopping_list ORDER BY is_bought ASC, list_id DESC", null);
     }
 
-    //insert new shopping item
     public long insertShoppingItem(Integer itemId, String itemName, int quantity) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -201,7 +240,6 @@ public class DBHelper extends SQLiteOpenHelper {
         return db.insert("shopping_list", null, values);
     }
 
-    //update shopping item
     public int updateShoppingItemBought(int listId, boolean isBought) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -209,19 +247,13 @@ public class DBHelper extends SQLiteOpenHelper {
         return db.update("shopping_list", values, "list_id = ?", new String[]{String.valueOf(listId)});
     }
 
-    //delete shopping item
     public int deleteShoppingItem(int listId) {
         SQLiteDatabase db = this.getWritableDatabase();
         return db.delete("shopping_list", "list_id = ?", new String[]{String.valueOf(listId)});
     }
 
-    //clear all bought shopping items
     public int clearBoughtShoppingItems() {
         SQLiteDatabase db = this.getWritableDatabase();
         return db.delete("shopping_list", "is_bought = ?", new String[]{"1"});
-    }
-
-    public List<Item> getActiveItemsByStorage(String storage) {
-        return java.util.Collections.emptyList();
     }
 }

@@ -2,6 +2,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:orientation="vertical"
     android:paddingHorizontal="20dp"
     android:paddingTop="12dp">
@@ -108,7 +109,10 @@
             android:layout_height="32dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:contentDescription="More Options"
-            android:src="@android:drawable/ic_menu_more" />
+            android:scaleType="fitCenter"
+            android:src="@drawable/threedots"
+            app:tint="@color/warm_brown" />
+
     </LinearLayout>
 
     <!-- line -->
