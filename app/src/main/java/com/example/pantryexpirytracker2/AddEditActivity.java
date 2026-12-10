@@ -1,20 +1,36 @@
 package com.example.pantryexpirytracker2;
 
+import android.Manifest;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
+import android.content.DialogInterface;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.DatePicker;
 import android.widget.EditText;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.Toast;
+
+import androidx.activity.result.ActivityResultCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.AppCompatButton;
 import androidx.core.content.ContextCompat;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
@@ -26,19 +42,65 @@ public class AddEditActivity extends AppCompatActivity {
     private ScrollView layoutItemForm;
     private LinearLayout layoutCategories;
 
-    //Item Form component
+    // Item Form component
     private EditText etItemName, etQuantity, etUnit, etExpiryDate;
+    private ImageView ivItemPreview;
+    private ImageButton btnUploadPhoto;
     private Spinner spinnerCategory, spinnerStorage;
     private AppCompatButton btnQtyMinus, btnQtyPlus, btnAddItem, btnUpdateItem, btnClearForm;
 
-    //categories component
+    // Categories component
     private EditText etCategoryName;
     private AppCompatButton btnAddCategory, btnClearCategory;
     private ListView lvCategories;
 
     private DBHelper dbHelper;
     private List<String[]> categoryData = new ArrayList<>(); // [0]=id, [1]=name
-    private int editingItemId = -1; //-1 : add, >0 : update
+    private int editingItemId = -1; // -1 : add, >0 : update
+    private String selectedImagePath = "";
+
+    // 1. Launcher untuk ambil gambar dari Galeri
+    private final ActivityResultLauncher<String> pickImageLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), new ActivityResultCallback<Uri>() {
+                @Override
+                public void onActivityResult(Uri uri) {
+                    if (uri != null) {
+                        String savedPath = saveUriToInternalStorage(uri);
+                        if (savedPath != null) {
+                            selectedImagePath = savedPath;
+                            ivItemPreview.setImageURI(Uri.fromFile(new File(savedPath)));
+                        }
+                    }
+                }
+            });
+
+    // 2. Launcher untuk tangkap gambar terus dari Kamera
+    private final ActivityResultLauncher<Void> takePhotoLauncher =
+            registerForActivityResult(new ActivityResultContracts.TakePicturePreview(), new ActivityResultCallback<Bitmap>() {
+                @Override
+                public void onActivityResult(Bitmap bitmap) {
+                    if (bitmap != null) {
+                        String savedPath = saveBitmapToInternalStorage(bitmap);
+                        if (savedPath != null) {
+                            selectedImagePath = savedPath;
+                            ivItemPreview.setImageBitmap(bitmap);
+                        }
+                    }
+                }
+            });
+
+    // 3. Launcher untuk minta izin guna Kamera daripada pengguna
+    private final ActivityResultLauncher<String> requestCameraPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), new ActivityResultCallback<Boolean>() {
+                @Override
+                public void onActivityResult(Boolean isGranted) {
+                    if (isGranted) {
+                        takePhotoLauncher.launch(null);
+                    } else {
+                        Toast.makeText(AddEditActivity.this, "Camera permission is required to take photo", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,14 +109,16 @@ public class AddEditActivity extends AppCompatActivity {
 
         dbHelper = new DBHelper(this);
 
-        //connect tab
+        // Connect tab
         btnTabItemForm = findViewById(R.id.btnTabItemForm);
         btnTabCategories = findViewById(R.id.btnTabCategories);
         layoutItemForm = findViewById(R.id.layoutItemForm);
         layoutCategories = findViewById(R.id.layoutCategories);
 
-        //Connect Form Items
+        // Connect Form Items
         etItemName = findViewById(R.id.etItemName);
+        ivItemPreview = findViewById(R.id.ivItemPreview);
+        btnUploadPhoto = findViewById(R.id.btnUploadPhoto);
         spinnerCategory = findViewById(R.id.spinnerCategory);
         btnQtyMinus = findViewById(R.id.btnQtyMinus);
         etQuantity = findViewById(R.id.etQuantity);
@@ -66,25 +130,56 @@ public class AddEditActivity extends AppCompatActivity {
         btnUpdateItem = findViewById(R.id.btnUpdateItem);
         btnClearForm = findViewById(R.id.btnClearForm);
 
-        //connect categories
+        // Connect categories
         etCategoryName = findViewById(R.id.etCategoryName);
         btnAddCategory = findViewById(R.id.btnAddCategory);
         btnClearCategory = findViewById(R.id.btnClearCategory);
         lvCategories = findViewById(R.id.lvCategories);
 
-        //footer
+        // Footer
         ImageButton navGroceries = findViewById(R.id.navGroceries);
-        navGroceries.setOnClickListener(v -> finish());
+        navGroceries.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                finish();
+            }
+        });
 
-        //spinner for storage : Fridge, Freezer, Pantry
+        // Spinner for storage : Fridge, Freezer, Pantry
         String[] storages = {"Fridge", "Freezer", "Pantry"};
         ArrayAdapter<String> storageAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, storages);
         spinnerStorage.setAdapter(storageAdapter);
 
-        //Load Category list from SQLite
-        categoryData = dbHelper.getAllCategoriesList();
+        // Load Category list from SQLite
+        loadCategories();
 
-        //Quantity Buttons ( + - )
+        // Upload Photo Button (Camera or Gallery)
+        btnUploadPhoto.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String[] options = {"Take Photo (Camera)", "Choose from Gallery"};
+                new AlertDialog.Builder(AddEditActivity.this)
+                        .setTitle("Upload Item Photo")
+                        .setItems(options, new DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(DialogInterface dialog, int which) {
+                                if (which == 0) {
+                                    if (ContextCompat.checkSelfPermission(AddEditActivity.this, Manifest.permission.CAMERA)
+                                            == PackageManager.PERMISSION_GRANTED) {
+                                        takePhotoLauncher.launch(null);
+                                    } else {
+                                        requestCameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+                                    }
+                                } else {
+                                    pickImageLauncher.launch("image/*");
+                                }
+                            }
+                        })
+                        .show();
+            }
+        });
+
+        // Quantity Buttons ( + - )
         btnQtyPlus.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -110,7 +205,7 @@ public class AddEditActivity extends AppCompatActivity {
                 Calendar cal = Calendar.getInstance();
                 new DatePickerDialog(AddEditActivity.this, new DatePickerDialog.OnDateSetListener() {
                     @Override
-                    public void onDateSet(android.widget.DatePicker view, int year, int month, int dayOfMonth) {
+                    public void onDateSet(DatePicker view, int year, int month, int dayOfMonth) {
                         String formattedDate = String.format(Locale.getDefault(), "%04d-%02d-%02d", year, month + 1, dayOfMonth);
                         etExpiryDate.setText(formattedDate);
                     }
@@ -118,13 +213,22 @@ public class AddEditActivity extends AppCompatActivity {
             }
         });
 
-        //Check if it is opened from the "Update Item" menu in MainActivity
+        // Check if it is opened from the "Update Item" menu in MainActivity
         if (getIntent().hasExtra("ITEM_ID")) {
             editingItemId = getIntent().getIntExtra("ITEM_ID", -1);
             etItemName.setText(getIntent().getStringExtra("NAME"));
             etQuantity.setText(String.valueOf(getIntent().getIntExtra("QUANTITY", 1)));
             etUnit.setText(getIntent().getStringExtra("UNIT"));
             etExpiryDate.setText(getIntent().getStringExtra("EXPIRY_DATE"));
+
+            String existingImagePath = getIntent().getStringExtra("IMAGE_PATH");
+            if (existingImagePath != null && !existingImagePath.isEmpty()) {
+                selectedImagePath = existingImagePath;
+                File imgFile = new File(existingImagePath);
+                if (imgFile.exists()) {
+                    ivItemPreview.setImageURI(Uri.fromFile(imgFile));
+                }
+            }
 
             String storage = getIntent().getStringExtra("STORAGE");
             for (int i = 0; i < storages.length; i++) {
@@ -142,15 +246,23 @@ public class AddEditActivity extends AppCompatActivity {
             }
         }
 
-        //button : Add Item
-        btnAddItem.setOnClickListener(v -> saveItem(false));
+        // Button : Add Item
+        btnAddItem.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                saveItem(false);
+            }
+        });
 
-        //button:  Update Item
-        btnUpdateItem.setOnClickListener(v -> {
-            if (editingItemId == -1) {
-                Toast.makeText(this, "Select an item from Groceries (⋮ > Update) first, or press Add", Toast.LENGTH_SHORT).show();
-            } else {
-                saveItem(true);
+        // Button : Update Item
+        btnUpdateItem.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (editingItemId == -1) {
+                    Toast.makeText(AddEditActivity.this, "Select an item from Groceries (⋮ > Update) first, or press Add", Toast.LENGTH_SHORT).show();
+                } else {
+                    saveItem(true);
+                }
             }
         });
 
@@ -177,7 +289,7 @@ public class AddEditActivity extends AppCompatActivity {
             }
         });
 
-        //button: Add Category
+        // Button : Add Category
         btnAddCategory.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -204,10 +316,10 @@ public class AddEditActivity extends AppCompatActivity {
             }
         });
 
-        //Click a category in the list to Edit, Long Press to Delete
-        lvCategories.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
+        // Click a category in the list to Edit, Long Press to Delete
+        lvCategories.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
-            public void onItemClick(android.widget.AdapterView<?> parent, View view, int position, long id) {
+            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
                 final int catId = Integer.parseInt(categoryData.get(position)[0]);
                 String oldName = categoryData.get(position)[1];
 
@@ -216,9 +328,9 @@ public class AddEditActivity extends AppCompatActivity {
                 new AlertDialog.Builder(AddEditActivity.this)
                         .setTitle("Edit Category")
                         .setView(input)
-                        .setPositiveButton("Save", new android.content.DialogInterface.OnClickListener() {
+                        .setPositiveButton("Save", new DialogInterface.OnClickListener() {
                             @Override
-                            public void onClick(android.content.DialogInterface d, int w) {
+                            public void onClick(DialogInterface d, int w) {
                                 String newName = input.getText().toString().trim();
                                 if (!newName.isEmpty()) {
                                     dbHelper.updateCategory(catId, newName);
@@ -232,18 +344,18 @@ public class AddEditActivity extends AppCompatActivity {
             }
         });
 
-        lvCategories.setOnItemLongClickListener(new android.widget.AdapterView.OnItemLongClickListener() {
+        lvCategories.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
             @Override
-            public boolean onItemLongClick(android.widget.AdapterView<?> parent, View view, int position, long id) {
+            public boolean onItemLongClick(AdapterView<?> parent, View view, int position, long id) {
                 final int catId = Integer.parseInt(categoryData.get(position)[0]);
                 String catName = categoryData.get(position)[1];
 
                 new AlertDialog.Builder(AddEditActivity.this)
                         .setTitle("Delete Category")
                         .setMessage("Delete '" + catName + "'?")
-                        .setPositiveButton("Delete", new android.content.DialogInterface.OnClickListener() {
+                        .setPositiveButton("Delete", new DialogInterface.OnClickListener() {
                             @Override
-                            public void onClick(android.content.DialogInterface d, int w) {
+                            public void onClick(DialogInterface d, int w) {
                                 boolean deleted = dbHelper.deleteCategory(catId);
                                 if (deleted) {
                                     loadCategories();
@@ -264,7 +376,7 @@ public class AddEditActivity extends AppCompatActivity {
         layoutItemForm.setVisibility(isItemForm ? View.VISIBLE : View.GONE);
         layoutCategories.setVisibility(isItemForm ? View.GONE : View.VISIBLE);
 
-        //Refresh the latest list every time the tab is changed
+        // Refresh the latest list every time the tab is changed
         loadCategories();
 
         btnTabItemForm.setBackgroundResource(isItemForm ? R.drawable.bg_tab_active : R.drawable.bg_tab_inactive);
@@ -318,11 +430,11 @@ public class AddEditActivity extends AppCompatActivity {
         String storage = spinnerStorage.getSelectedItem().toString();
 
         if (isUpdate) {
-            dbHelper.updateItem(editingItemId, categoryId, name, quantity, unit, storage, expiryDate);
+            dbHelper.updateItem(editingItemId, categoryId, name, quantity, unit, storage, expiryDate, selectedImagePath);
             Toast.makeText(this, "Item updated!", Toast.LENGTH_SHORT).show();
             finish();
         } else {
-            dbHelper.insertItem(categoryId, name, quantity, unit, storage, expiryDate);
+            dbHelper.insertItem(categoryId, name, quantity, unit, storage, expiryDate, selectedImagePath);
             Toast.makeText(this, "Item added to " + storage + "!", Toast.LENGTH_SHORT).show();
             clearItemForm();
         }
@@ -330,9 +442,51 @@ public class AddEditActivity extends AppCompatActivity {
 
     private void clearItemForm() {
         editingItemId = -1;
+        selectedImagePath = "";
         etItemName.setText("");
+        ivItemPreview.setImageDrawable(null);
         etQuantity.setText("1");
         etUnit.setText("");
         etExpiryDate.setText("");
+    }
+
+    //store the picture from camera (bitmap)
+    private String saveBitmapToInternalStorage(Bitmap bitmap) {
+        try {
+            File file = new File(getFilesDir(), "item_cam_" + System.currentTimeMillis() + ".jpg");
+            FileOutputStream outputStream = new FileOutputStream(file);
+            bitmap.compress(Bitmap.CompressFormat.JPEG, 90, outputStream);
+            outputStream.flush();
+            outputStream.close();
+            return file.getAbsolutePath();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    //store the picture from galeri (uri)
+    private String saveUriToInternalStorage(Uri uri) {
+        try {
+            InputStream inputStream = getContentResolver().openInputStream(uri);
+            if (inputStream == null) {
+                return null;
+            }
+            File file = new File(getFilesDir(), "item_gal_" + System.currentTimeMillis() + ".jpg");
+            FileOutputStream outputStream = new FileOutputStream(file);
+
+            byte[] buffer = new byte[1024];
+            int length;
+            while ((length = inputStream.read(buffer)) > 0) {
+                outputStream.write(buffer, 0, length);
+            }
+
+            outputStream.close();
+            inputStream.close();
+            return file.getAbsolutePath();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return null;
+        }
     }
 }

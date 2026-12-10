@@ -12,7 +12,7 @@ public class Item {
     private String status;
 
     public Item(int itemId, int categoryId, String categoryName, String name,
-                int quantity, String unit, String storage, String expiryDate, String status) {
+                int quantity, String unit, String storage, String expiryDate, String status, String string) {
         this.itemId = itemId;
         this.categoryId = categoryId;
         this.categoryName = categoryName;

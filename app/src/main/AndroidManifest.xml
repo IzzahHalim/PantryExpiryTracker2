@@ -27,4 +27,7 @@
             android:windowSoftInputMode="adjustResize" />
     </application>
 
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-permission android:name="android.permission.CAMERA" />
+
 </manifest>

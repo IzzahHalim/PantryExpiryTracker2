@@ -43,6 +43,7 @@ public class DBHelper extends SQLiteOpenHelper {
                 "storage TEXT NOT NULL DEFAULT 'Pantry' CHECK (storage IN ('Fridge', 'Freezer', 'Pantry')), " +
                 "expiry_date TEXT NOT NULL, " +
                 "status TEXT NOT NULL DEFAULT 'IN_STOCK' CHECK (status IN ('IN_STOCK', 'USED', 'DISCARDED')), " +
+                "image_path TEXT, " +
                 "added_at TEXT NOT NULL DEFAULT (datetime('now', 'localtime')), " +
                 "FOREIGN KEY (category_id) REFERENCES categories(category_id) ON DELETE RESTRICT" +
                 ");");
@@ -98,7 +99,7 @@ public class DBHelper extends SQLiteOpenHelper {
         List<Item> itemList = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
         String query = "SELECT i.item_id, i.category_id, c.name AS category_name, " +
-                "i.name, i.quantity, i.unit, i.storage, i.expiry_date, i.status " +
+                "i.name, i.quantity, i.unit, i.storage, i.expiry_date, i.status, i.image_path " +
                 "FROM items i " +
                 "INNER JOIN categories c ON i.category_id = c.category_id " +
                 "WHERE i.status = 'IN_STOCK' AND i.storage = ? " +
@@ -115,7 +116,8 @@ public class DBHelper extends SQLiteOpenHelper {
                         cursor.getString(5), // unit
                         cursor.getString(6), // storage
                         cursor.getString(7), // expiry_date
-                        cursor.getString(8)  // status
+                        cursor.getString(8), // status
+                        cursor.getString(9)  // image_path
                 );
                 itemList.add(item);
             } while (cursor.moveToNext());
@@ -125,7 +127,7 @@ public class DBHelper extends SQLiteOpenHelper {
     }
 
     // 2. Add item
-    public long insertItem(int categoryId, String name, int quantity, String unit, String storage, String expiryDate) {
+    public long insertItem(int categoryId, String name, int quantity, String unit, String storage, String expiryDate, String imagePath) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put("category_id", categoryId);
@@ -134,11 +136,12 @@ public class DBHelper extends SQLiteOpenHelper {
         values.put("unit", unit);
         values.put("storage", storage);
         values.put("expiry_date", expiryDate);
+        values.put("image_path", imagePath);
         return db.insert("items", null, values);
     }
 
     // 3. Update item
-    public int updateItem(int itemId, int categoryId, String name, int quantity, String unit, String storage, String expiryDate) {
+    public int updateItem(int itemId, int categoryId, String name, int quantity, String unit, String storage, String expiryDate, String imagePath) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put("category_id", categoryId);
@@ -147,6 +150,7 @@ public class DBHelper extends SQLiteOpenHelper {
         values.put("unit", unit);
         values.put("storage", storage);
         values.put("expiry_date", expiryDate);
+        values.put("image_path", imagePath);
         return db.update("items", values, "item_id = ?", new String[]{String.valueOf(itemId)});
     }
 
