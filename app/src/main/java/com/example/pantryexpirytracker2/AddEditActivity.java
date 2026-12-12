@@ -1,6 +1,7 @@
 package com.example.pantryexpirytracker2;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.app.DatePickerDialog;
 import android.content.DialogInterface;
@@ -77,6 +78,7 @@ public class AddEditActivity extends AppCompatActivity {
     // 2. Launcher untuk tangkap gambar terus dari Kamera
     private final ActivityResultLauncher<Void> takePhotoLauncher =
             registerForActivityResult(new ActivityResultContracts.TakePicturePreview(), new ActivityResultCallback<Bitmap>() {
+                @SuppressLint("ThreadConstraint")
                 @Override
                 public void onActivityResult(Bitmap bitmap) {
                     if (bitmap != null) {
